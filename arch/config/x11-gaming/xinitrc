@@ -1,0 +1,37 @@
+#!/bin/sh
+# X11 gaming session - started by startx from tty1 (see login.sh)
+if [ -d /etc/X11/xinit/xinitrc.d ]; then
+  for f in /etc/X11/xinit/xinitrc.d/?*.sh; do [ -x "$f" ] && . "$f"; done
+  unset f
+fi
+
+CFG="$HOME/.config/x11-gaming"
+
+unset WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+export XDG_CURRENT_DESKTOP=i3
+export XDG_SESSION_TYPE=x11
+export XCURSOR_THEME=breeze_cursors
+export XCURSOR_SIZE=24
+export GTK_THEME=Adwaita:dark
+export QT_QPA_PLATFORMTHEME=qt6ct
+export COLOR_SCHEME=prefer-dark
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP \
+  XDG_SESSION_TYPE GTK_THEME QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE 2>/dev/null
+
+setxkbmap fr          # kb_layout = "fr"
+xset s off -dpms      # no screen blanking mid-game
+
+"$CFG/monitors.sh"
+
+# Wallpaper: machine-local override written by setup.sh --wallpaper,
+# otherwise the first image referenced in hyprpaper.conf.
+wp=""
+local_wp="${XDG_STATE_HOME:-$HOME/.local/state}/x11-gaming/wallpaper"
+[ -r "$local_wp" ] && wp=$(head -n1 "$local_wp")
+if [ -z "$wp" ] && [ -r "$HOME/.config/hypr/hyprpaper.conf" ]; then
+  wp=$(grep -oE '(~|/)[^,"[:space:]]+\.(png|jpe?g|webp|bmp)' "$HOME/.config/hypr/hyprpaper.conf" | head -n1)
+  case $wp in "~"*) wp="$HOME${wp#\~}" ;; esac
+fi
+[ -n "$wp" ] && [ -f "$wp" ] && feh --no-fehbg --bg-fill "$wp"
+
+exec i3 -c "$CFG/i3.conf"

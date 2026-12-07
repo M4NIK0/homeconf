@@ -1,0 +1,100 @@
+
+* {
+    bg:          #1a1a1a;
+    bg-alt:      #252525;
+    fg:          #eeeeee;
+    muted:       #888888;
+    pink:        #ff99ee;
+    border:      #595959;
+
+    background-color: transparent;
+    text-color: @fg;
+
+    font: "JetBrainsMono Nerd Font 11";
+}
+
+window {
+    width: 600px;
+    border: 2px;
+    border-color: @pink;
+    border-radius: 2px;
+
+    background-color: @bg;
+
+    padding: 20px;
+}
+
+mainbox {
+    background-color: @bg;
+    spacing: 12px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border: 1px;
+    border-color: @border;
+    border-radius: 2px;
+
+    padding: 12px;
+    spacing: 10px;
+
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @pink;
+}
+
+entry {
+    placeholder: "Search...";
+    placeholder-color: @muted;
+    text-color: @fg;
+}
+
+listview {
+    background-color: @bg;
+    lines: 6;
+    columns: 1;
+    spacing: 4px;
+    fixed-height: true;
+    scrollbar: false;
+}
+
+element {
+    background-color: @bg;
+    border-radius: 2px;
+    padding: 9px 12px;
+    spacing: 10px;
+}
+
+element normal.normal {
+    text-color: @fg;
+}
+
+element selected.normal {
+    background-color: @pink;
+    text-color: @bg;
+}
+
+element-icon {
+    size: 22px;
+    background-color: transparent;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+    vertical-align: 0.5;
+}
+
+message {
+    background-color: @bg;
+    text-color: @muted;
+    padding: 10px;
+}
+
+textbox {
+    background-color: transparent;
+    text-color: @fg;
+}

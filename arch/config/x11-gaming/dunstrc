@@ -1,0 +1,18 @@
+[global]
+    follow = mouse
+    origin = top-right
+    offset = 10x40
+    frame_width = 2
+    frame_color = "#ff99ff"
+    corner_radius = 2
+    font = monospace 10
+[urgency_low]
+    background = "#1a1a1aee"
+    foreground = "#aaaaaa"
+[urgency_normal]
+    background = "#1a1a1aee"
+    foreground = "#dddddd"
+[urgency_critical]
+    background = "#1a1a1aee"
+    foreground = "#ffffff"
+    frame_color = "#ff5555"
