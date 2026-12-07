@@ -17,4 +17,11 @@ Same as i3wm, set up ZSH with omz to custom color schemes and bindings for perso
 All provided install scripts are mainly to remember which package is necessary for my personnal use in general.
 From drivers to convenience programs on the system.
 
+## AI notice
+
+Some parts of those scripts were generated using Claude-code and re-written/edited and adapted for better fit of my needs, not vibe coded.
+
+AI was used as a tool, like it should be.
+
 ## <3
+
