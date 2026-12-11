@@ -1,18 +1,42 @@
+# dunst styled after swaync's default theme (Hyprland runs swaync unconfigured)
 [global]
+    monitor = 0
     follow = mouse
     origin = top-right
-    offset = 10x40
-    frame_width = 2
-    frame_color = "#ff99ff"
-    corner_radius = 2
-    font = monospace 10
+    offset = (10, 42)
+    width = 500
+    height = (0, 300)
+    gap_size = 6
+    padding = 12
+    horizontal_padding = 12
+    frame_width = 1
+    frame_color = "#ffffff26"
+    separator_color = frame
+    corner_radius = 12
+    font = GoogleSansCode Nerd Font 10
+    markup = full
+    format = "<b>%s</b>\n%b"
+    icon_position = left
+    min_icon_size = 32
+    max_icon_size = 64
+    progress_bar = true
+    progress_bar_corner_radius = 4
+    highlight = "#ffffff"
+    mouse_left_click = do_action, close_current
+    mouse_right_click = close_all
+
 [urgency_low]
-    background = "#1a1a1aee"
-    foreground = "#aaaaaa"
-[urgency_normal]
-    background = "#1a1a1aee"
-    foreground = "#dddddd"
-[urgency_critical]
-    background = "#1a1a1aee"
+    background = "#303030cc"
     foreground = "#ffffff"
-    frame_color = "#ff5555"
+    timeout = 5
+
+[urgency_normal]
+    background = "#303030cc"
+    foreground = "#ffffff"
+    timeout = 10
+
+[urgency_critical]
+    background = "#303030cc"
+    foreground = "#ffffff"
+    frame_color = "#f38ba8"
+    timeout = 0

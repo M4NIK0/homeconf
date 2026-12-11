@@ -8,7 +8,7 @@
 #    interface    Hyprland desktop: waybar, swaync, rofi, kitty, dolphin...
 #    dev          dev tools, zsh + oh-my-zsh + powerlevel10k
 #    accessories  browser, discord, media, 3D printing...
-#    gaming       steam, proton, gamemode... + X11/i3 gaming session & GRUB entry
+#    gaming       steam, proton, gamemode... + X11/i3 gaming session (login screen)
 #    theme        dark theme everywhere (GTK 3/4, Qt5/6, KDE, portals, Papirus)
 #    links        symlink ~/.config/* (and ~/.zshrc) to the files in this repo
 #
@@ -22,11 +22,10 @@
 #    --confirm               let pacman/yay ask before installing (default: no prompts)
 #    --no-nvidia             do not install the NVIDIA driver
 #    --no-x11-gaming         gaming step: install apps only, no X11/i3 session
-#    --no-autologin          X11 gaming boot asks for a login on tty1
-#    --no-grub               do not add the "X11 Gaming" GRUB entry
 #    --wallpaper PATH        wallpaper for the X11 session (default: hyprpaper's)
-#    --uninstall-x11-gaming  remove the X11 gaming hooks + GRUB entry and exit
+#    --uninstall-x11-gaming  remove the X11 gaming session and exit
 #
+#  The bootloader (GRUB) is never touched.
 #  Run as your normal user (sudo is used where needed).
 #  Every step is idempotent: re-running it is safe.
 # =============================================================================
@@ -36,7 +35,6 @@ REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"   # ..
 HOMECONF_DIR="$(dirname "$REPO_DIR")"                                       # .../homeconf
 CONFIG_SRC="$REPO_DIR/config"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
-STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
 
 ALL_STEPS=(system audio interface dev accessories gaming theme links)
 
@@ -58,7 +56,7 @@ PKGS_INTERFACE=(
   gwenview kimageformats qt5-imageformats imlib2 dconf-editor
   hyprmod
 )
-PKGS_DEV=(dbeaver jetbrains-toolbox platformio)
+PKGS_DEV=(dbeaver jetbrains-toolbox platformio github-cli claude-code)
 PKGS_ACCESSORIES=(
   librewolf discord
   vlc vlc-plugin-ffmpeg ffmpeg obs-studio
@@ -68,10 +66,6 @@ PKGS_GAMING=(
   steam protonup-qt prismlauncher
   gamemode lib32-gamemode mangohud lib32-mangohud
   joystick evtest
-)
-PKGS_X11_GAMING=(
-  xorg-server xorg-xinit xorg-xrandr xorg-xset xorg-setxkbmap xf86-input-libinput
-  i3-wm i3status picom dunst feh maim xclip xdotool
 )
 PKGS_THEME=(
   gnome-themes-extra breeze breeze-gtk papirus-icon-theme
@@ -109,14 +103,8 @@ fi
 # ----------------------------------------------------------------------------
 # X11 gaming session (system side; its user configs live in config/x11-gaming)
 # ----------------------------------------------------------------------------
-GRUB_SCRIPT="/etc/grub.d/11_linux_x11_gaming"
-GETTY_WRAPPER="/usr/local/bin/x11-gaming-getty"
-GETTY_DROPIN_DIR="/etc/systemd/system/getty@tty1.service.d"
-GETTY_DROPIN="$GETTY_DROPIN_DIR/x11-gaming-autologin.conf"
-GRUB_CFG="${GRUB_CFG:-/boot/grub/grub.cfg}"
-MARK_BEGIN="# >>> x11-gaming >>>"
-MARK_END="# <<< x11-gaming <<<"
-FISH_HOOK="$CONFIG/fish/conf.d/x11-gaming.fish"
+# Installed and removed by install-x11-gaming.sh (no GRUB involved)
+X11_INSTALLER="$REPO_DIR/install-x11-gaming.sh"
 
 # ----------------------------------------------------------------------------
 # Options
@@ -124,8 +112,6 @@ FISH_HOOK="$CONFIG/fish/conf.d/x11-gaming.fish"
 NOCONFIRM=(--noconfirm)
 DO_NVIDIA=1
 DO_X11_GAMING=1
-AUTOLOGIN=1
-DO_GRUB=1
 UNINSTALL_X11=0
 WALLPAPER=""
 SELECTED=()
@@ -135,7 +121,7 @@ c_step()  { printf '\n\e[1;35m==> %s\e[0m\n' "$*"; }
 c_info()  { printf '\e[1;35m::\e[0m %s\n' "$*"; }
 c_warn()  { printf '\e[1;33m!!\e[0m %s\n' "$*" >&2; }
 die()     { printf '\e[1;31mxx\e[0m %s\n' "$*" >&2; exit 1; }
-usage()   { sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage()   { sed -n '2,/^# ====/{/^# ====/!p}' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 is_step() { local s; for s in "${ALL_STEPS[@]}"; do [ "$s" = "$1" ] && return 0; done; return 1; }
 
 while [ $# -gt 0 ]; do
@@ -145,9 +131,8 @@ while [ $# -gt 0 ]; do
     --confirm)              NOCONFIRM=() ;;
     --no-nvidia)            DO_NVIDIA=0 ;;
     --no-x11-gaming)        DO_X11_GAMING=0 ;;
-    --no-autologin)         AUTOLOGIN=0 ;;
-    --no-grub)              DO_GRUB=0 ;;
-    --wallpaper)            shift; WALLPAPER="${1:-}" ;;
+    --no-autologin|--no-grub) die "$1 was removed: the X11 session no longer uses GRUB." ;;
+    --wallpaper)            [ $# -ge 2 ] || die "--wallpaper needs a path"; shift; WALLPAPER="$1" ;;
     --uninstall-x11-gaming) UNINSTALL_X11=1 ;;
     -h|--help)              usage ;;
     -*)                     die "Unknown option: $1 (see --help)" ;;
@@ -164,12 +149,6 @@ USER_NAME="$(id -un)"
 # ----------------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------------
-sudo_write() { # sudo_write <path> <mode>   (content on stdin)
-  sudo mkdir -p "$(dirname "$1")"
-  sudo tee "$1" >/dev/null
-  sudo chmod "$2" "$1"
-}
-
 pac() { sudo pacman -S --needed "${NOCONFIRM[@]}" "$@"; }
 
 pkgs() { # pkgs <name>...   repo or AUR, through yay
@@ -180,27 +159,6 @@ pkgs() { # pkgs <name>...   repo or AUR, through yay
   else
     pac "$@"
   fi
-}
-
-regen_grub() {
-  command -v grub-mkconfig >/dev/null || { c_warn "grub-mkconfig not found, skipping GRUB update."; return 0; }
-  [ -d "$(dirname "$GRUB_CFG")" ] || { c_warn "$GRUB_CFG not found - set GRUB_CFG=/path/to/grub.cfg"; return 0; }
-  c_info "Regenerating $GRUB_CFG"
-  sudo grub-mkconfig -o "$GRUB_CFG"
-}
-
-# Marked blocks in login profiles (inserted at the TOP so they run before any
-# "exec Hyprland" already there).
-remove_block() {
-  [ -f "$1" ] && sed -i --follow-symlinks "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$1" || true
-}
-add_block() { # add_block <file> <content>
-  local file="$1" tmp
-  remove_block "$file"
-  tmp="$(mktemp)"
-  { printf '%s\n%s\n%s\n' "$MARK_BEGIN" "$2" "$MARK_END"; [ -f "$file" ] && cat "$file"; } >"$tmp"
-  cat "$tmp" >"$file"   # keeps symlinks / permissions
-  rm -f "$tmp"
 }
 
 # link <src> <dest>: make <dest> a symlink to <src> (the repo copy).
@@ -282,7 +240,8 @@ step_system() {
   systemctl --user enable --now ssh-agent.socket || c_warn "Could not enable ssh-agent.socket"
 
   xdg-user-dirs-update || true
-  regen_grub   # pick up linux-zen
+  c_info "The bootloader is not updated: if linux-zen is new, add it to your boot menu yourself"
+  c_info "(GRUB: sudo grub-mkconfig -o /boot/grub/grub.cfg)."
 }
 
 step_audio() {
@@ -412,162 +371,20 @@ step_links() {
 }
 
 # =============================================================================
-# X11 gaming session
-#   GRUB entry "X11 Gaming" -> kernel params: systemd.unit=multi-user.target gamingx11=1
-#   tty1 (autologin only on that entry) -> login shell sees gamingx11=1
-#   -> startx ~/.config/x11-gaming/xinitrc -> i3 + picom + dunst + i3bar
-#   Normal boot entries are untouched (Hyprland / display manager as usual).
+# X11 gaming session: delegated to install-x11-gaming.sh
+#   adds "i3 (X11 Gaming)" to the login screen; i3 + picom + polybar + dunst
+#   mirroring hyprland.lua / waybar / swaync. No GRUB entry.
 # =============================================================================
-profile_files() {
-  printf '%s\n' "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" "${ZDOTDIR:-$HOME}/.zprofile"
-}
-
 x11_gaming_uninstall() {
-  c_step "Removing the X11 gaming session hooks"
-  sudo rm -f "$GRUB_SCRIPT" "$GETTY_WRAPPER" "$GETTY_DROPIN"
-  sudo rmdir "$GETTY_DROPIN_DIR" 2>/dev/null || true
-  sudo systemctl daemon-reload
-  local f
-  while read -r f; do remove_block "$f"; done < <(profile_files)
-  rm -f "$FISH_HOOK"
-  [ -f "$GRUB_CFG" ] && regen_grub
-  c_info "Done. Configs kept in the repo, packages left installed."
+  c_step "Removing the X11 gaming session"
+  "$X11_INSTALLER" --uninstall
 }
 
 x11_gaming_install() {
   c_step "Gaming: X11 / i3 session"
-  pkgs "${PKGS_X11_GAMING[@]}"
-
-  # The session configs are versioned in arch/config/x11-gaming
-  link x11-gaming "$CONFIG/x11-gaming"
-  link xdg-desktop-portal/i3-portals.conf "$CONFIG/xdg-desktop-portal/i3-portals.conf"
-  mkdir -p "$HOME/Pictures/Screenshots" "$HOME/.local/share"
-
-  # Wallpaper override (machine local, outside the repo). Without it the
-  # session uses the first image from hyprpaper.conf.
-  if [ -n "$WALLPAPER" ]; then
-    [ -f "$WALLPAPER" ] || c_warn "Wallpaper $WALLPAPER does not exist (yet)."
-    mkdir -p "$STATE/x11-gaming"
-    readlink -f "$WALLPAPER" >"$STATE/x11-gaming/wallpaper"
-    c_info "Wallpaper: $WALLPAPER"
-  fi
-
-  # --- login shell hook ------------------------------------------------------
-  local hook_sh='[ -f "$HOME/.config/x11-gaming/login.sh" ] && . "$HOME/.config/x11-gaming/login.sh"'
-  local login_shell target f
-  login_shell="$(basename "$(getent passwd "$USER_NAME" | cut -d: -f7)")"
-  case "$login_shell" in
-    bash)
-      target=""
-      for f in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
-        [ -f "$f" ] && { target="$f"; break; }
-      done
-      if [ -z "$target" ]; then
-        target="$HOME/.bash_profile"
-        printf '[[ -f ~/.bashrc ]] && . ~/.bashrc\n' >"$target"
-      fi
-      add_block "$target" "$hook_sh"; c_info "Login hook added to $target" ;;
-    zsh)
-      target="${ZDOTDIR:-$HOME}/.zprofile"
-      add_block "$target" "$hook_sh"; c_info "Login hook added to $target" ;;
-    fish)
-      mkdir -p "$(dirname "$FISH_HOOK")"
-      cat >"$FISH_HOOK" <<'EOF'
-# X11 gaming session (see ~/.config/x11-gaming/login.sh)
-if status is-login; and test -z "$DISPLAY"; and test (tty) = /dev/tty1; and grep -qw 'gamingx11=1' /proc/cmdline
-    startx $HOME/.config/x11-gaming/xinitrc -- -keeptty >$HOME/.local/share/x11-gaming.log 2>&1
-    echo "X11 gaming session ended. 'reboot' to go back to Hyprland."
-end
-EOF
-      c_info "Login hook added to $FISH_HOOK" ;;
-    *)
-      c_warn "Unknown login shell '$login_shell'. Add this to its login profile manually:"
-      echo "    $hook_sh" ;;
-  esac
-
-  # --- tty1 autologin, ONLY when booted with gamingx11=1 ---------------------
-  if [ "$AUTOLOGIN" -eq 1 ]; then
-    local existing
-    existing=$(grep -ls -- '--autologin' "$GETTY_DROPIN_DIR"/*.conf 2>/dev/null | grep -v x11-gaming || true)
-    if [ -n "$existing" ]; then
-      c_warn "tty1 already autologins ($existing) - not adding another autologin."
-    else
-      sed "s/@USER@/$USER_NAME/" <<'EOF' | sudo_write "$GETTY_WRAPPER" 755
-#!/bin/sh
-# getty wrapper for tty1: autologin only when booted with gamingx11=1,
-# otherwise identical to the stock Arch getty@.service.
-term="${2:-linux}"
-if grep -qw 'gamingx11=1' /proc/cmdline; then
-  exec /sbin/agetty -o '-p -f -- \u' --noreset --noclear --autologin @USER@ - "$term"
-fi
-exec /sbin/agetty -o '-- \u' --noreset --noclear - "$term"
-EOF
-      sudo_write "$GETTY_DROPIN" 644 <<EOF
-[Service]
-ExecStart=
-ExecStart=-$GETTY_WRAPPER %I \$TERM
-EOF
-      sudo systemctl daemon-reload
-      c_info "Conditional autologin on tty1 installed"
-    fi
-  fi
-
-  # --- GRUB entry (one per installed kernel, kept on every grub-mkconfig) ----
-  if [ "$DO_GRUB" -eq 1 ]; then
-    command -v grub-mkconfig >/dev/null || die "grub-mkconfig not found (use --no-grub)."
-    sudo_write "$GRUB_SCRIPT" 755 <<'EOF'
-#!/bin/sh
-# Generates "Arch Linux - X11 Gaming (i3)" entries. Installed by homeconf/arch/setup.sh
-set -e
-prefix="/usr"
-exec_prefix="/usr"
-datarootdir="/usr/share"
-pkgdatadir="${pkgdatadir:-/usr/share/grub}"
-. "$pkgdatadir/grub-mkconfig_lib"
-
-GAMING_PARAMS="systemd.unit=multi-user.target gamingx11=1"
-# make sure a display manager never grabs the session on this entry
-dm=$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)
-[ -n "$dm" ] && GAMING_PARAMS="$GAMING_PARAMS systemd.mask=$(basename "$dm")"
-
-if [ "x${GRUB_DEVICE_UUID}" = "x" ] || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ] \
-   || ! test -e "/dev/disk/by-uuid/${GRUB_DEVICE_UUID}"; then
-  LINUX_ROOT_DEVICE="${GRUB_DEVICE}"
-else
-  LINUX_ROOT_DEVICE="UUID=${GRUB_DEVICE_UUID}"
-fi
-
-if [ "x${GRUB_FS}" = "xbtrfs" ]; then
-  rootsubvol="$(make_system_path_relative_to_its_root /)"
-  rootsubvol="${rootsubvol#/}"
-  [ -n "$rootsubvol" ] && GRUB_CMDLINE_LINUX="rootflags=subvol=${rootsubvol} ${GRUB_CMDLINE_LINUX}"
-fi
-
-for kernel in /boot/vmlinuz-*; do
-  [ -f "$kernel" ] || continue
-  name="${kernel#/boot/vmlinuz-}"
-  initrd=""
-  for img in intel-ucode.img amd-ucode.img "initramfs-${name}.img"; do
-    [ -f "/boot/$img" ] && initrd="$initrd $(make_system_path_relative_to_its_root "/boot/$img")"
-  done
-  echo "Found X11 gaming entry: $name" >&2
-  echo "menuentry 'Arch Linux - X11 Gaming (i3, ${name})' --class arch --class gnu-linux --class os {"
-  echo "	insmod gzio"
-  prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed 's/^/	/'
-  echo "	echo 'Loading ${name} (X11 gaming)...'"
-  echo "	linux $(make_system_path_relative_to_its_root "$kernel") root=${LINUX_ROOT_DEVICE} rw ${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT} ${GAMING_PARAMS}"
-  [ -n "$initrd" ] && echo "	initrd${initrd}"
-  echo "}"
-done
-EOF
-    regen_grub
-    if sudo grep -q "X11 Gaming" "$GRUB_CFG" 2>/dev/null; then
-      c_info "GRUB entry added: reboot and pick 'Arch Linux - X11 Gaming (i3, ...)'."
-    else
-      c_warn "GRUB entry not found in $GRUB_CFG - check the grub-mkconfig output above."
-    fi
-  fi
-  c_info "In the X11 session: SUPER+Shift+E = reboot back to Hyprland, SUPER+P = toggle compositor."
+  local args=()
+  [ -n "$WALLPAPER" ] && args+=(--wallpaper "$WALLPAPER")
+  "$X11_INSTALLER" "${args[@]}"
 }
 
 # =============================================================================
