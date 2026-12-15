@@ -3,7 +3,7 @@
 #  setup.sh - Arch Linux workstation install (Hyprland + optional X11 gaming)
 #
 #  Steps (run in this order; all of them by default):
-#    system       multilib, yay, kernel (linux-zen), NVIDIA, network, ssh-agent
+#    system       multilib, yay, kernel (linux-zen), NVIDIA, network, ssh-agent, keyring
 #    audio        PipeWire + WirePlumber (no audio suspension)
 #    interface    Hyprland desktop: waybar, swaync, rofi, kitty, dolphin...
 #    dev          dev tools, zsh + oh-my-zsh + powerlevel10k
@@ -45,6 +45,7 @@ PKGS_SYSTEM=(
   base-devel git openssh xdg-user-dirs
   linux-zen linux-zen-headers
   networkmanager network-manager-applet nm-connection-editor openvpn networkmanager-openvpn
+  gnome-keyring libsecret seahorse
   zsh btop bleachbit gparted
 )
 PKGS_NVIDIA=(nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
@@ -206,7 +207,7 @@ link() {
 # Steps
 # =============================================================================
 step_system() {
-  c_step "System: multilib, yay, kernel, drivers, network, ssh"
+  c_step "System: multilib, yay, kernel, drivers, network, ssh, keyring"
 
   if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
     c_info "Enabling the multilib repository"
@@ -238,6 +239,9 @@ step_system() {
   touch "$HOME/.ssh/config" && chmod 600 "$HOME/.ssh/config"
   grep -q '^AddKeysToAgent' "$HOME/.ssh/config" || echo "AddKeysToAgent yes" >>"$HOME/.ssh/config"
   systemctl --user enable --now ssh-agent.socket || c_warn "Could not enable ssh-agent.socket"
+
+  # Secret Service (libsecret) provider, used by apps to store credentials
+  systemctl --user enable --now gnome-keyring-daemon.socket || c_warn "Could not enable gnome-keyring-daemon.socket"
 
   xdg-user-dirs-update || true
   c_info "The bootloader is not updated: if linux-zen is new, add it to your boot menu yourself"
