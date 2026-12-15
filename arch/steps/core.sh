@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  steps/core.sh - core system: multilib, yay, linux-zen, NVIDIA, network, ssh, keyring
+#
+#  Usage: ./steps/core.sh [--no-nvidia] [--confirm]
+#    --no-nvidia   do not install the NVIDIA driver
+#    --confirm     let pacman/yay ask before installing
+#
+#  The bootloader (GRUB) is never touched. Safe to re-run.
+# =============================================================================
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
+
+DO_NVIDIA=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-nvidia) DO_NVIDIA=0 ;;
+    *) common_opt "$1" || die "Unknown option: $1 (see --help)" ;;
+  esac
+  shift
+done
+
+PKGS=(
+  base-devel git openssh xdg-user-dirs
+  linux-zen linux-zen-headers
+  networkmanager network-manager-applet nm-connection-editor openvpn networkmanager-openvpn
+  gnome-keyring libsecret seahorse
+  zsh btop bleachbit gparted
+)
+PKGS_NVIDIA=(nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
+
+c_step "Core: multilib, yay, kernel, drivers, network, ssh, keyring"
+
+if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+  c_info "Enabling the multilib repository"
+  sudo sed -i '/^#\[multilib\]$/,/^#Include/ s/^#//' /etc/pacman.conf
+fi
+sudo pacman -Syu "${NOCONFIRM[@]}"
+pac "${PKGS[@]}"
+
+if ! command -v yay >/dev/null; then
+  c_info "Bootstrapping yay"
+  tmp="$(mktemp -d)"
+  git clone --depth=1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+  (cd "$tmp/yay-bin" && makepkg -si "${NOCONFIRM[@]}")
+  rm -rf "$tmp"
+fi
+
+if [ "$DO_NVIDIA" -eq 1 ]; then
+  # Keep whatever NVIDIA kernel module is already installed (they conflict).
+  if pacman -Qq nvidia nvidia-dkms nvidia-open nvidia-open-dkms 2>/dev/null | grep -q .; then
+    pkgs "${PKGS_NVIDIA[@]:1}"
+  else
+    pkgs "${PKGS_NVIDIA[@]}"
+  fi
+fi
+
+sudo systemctl enable --now NetworkManager.service
+
+mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+touch "$HOME/.ssh/config" && chmod 600 "$HOME/.ssh/config"
+grep -q '^AddKeysToAgent' "$HOME/.ssh/config" || echo "AddKeysToAgent yes" >>"$HOME/.ssh/config"
+systemctl --user enable --now ssh-agent.socket || c_warn "Could not enable ssh-agent.socket"
+
+# Secret Service (libsecret) provider, used by apps to store credentials
+systemctl --user enable --now gnome-keyring-daemon.socket || c_warn "Could not enable gnome-keyring-daemon.socket"
+
+xdg-user-dirs-update || true
+c_info "The bootloader is not updated: if linux-zen is new, add it to your boot menu yourself"
+c_info "(GRUB: sudo grub-mkconfig -o /boot/grub/grub.cfg)."

@@ -196,7 +196,9 @@ menu separator {
 #battery.critical {
 	color: @m_critical;
 }
-#battery.charging {
+#battery.charging,
+#battery.plugged,
+#battery.full {
 	color: @m_charging;
 }
 

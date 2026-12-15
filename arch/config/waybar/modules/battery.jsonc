@@ -4,16 +4,19 @@
 		"format-icons": [
 			"󰂎", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"
 		],
-		"format-charging": "󰉁 {capacity}%",
+		"format-charging": "󰂄 {capacity}%",
+		"format-plugged": "󰚥 {capacity}%",
+		"format-full": "󰁹 Full",
 		"states": {
 			"warning": 20,
 			"critical": 10
 		},
 		"min-length": 8,
 		"max-length": 8,
-		"tooltip-format": "Battery Discharging: {time}",
-		"tooltip-format-charging": "Battery Charging: {time}",
-		"tooltip-format-full": "Battery Full",
+		"tooltip-format": "{timeTo}\n{power:.1f} W, {cycles} cycles, health {health}%",
+		"tooltip-format-charging": "{timeTo}\nCharging at {power:.1f} W",
+		"tooltip-format-plugged": "Plugged in, not charging ({capacity}%)",
+		"tooltip-format-full": "Battery full, on AC power",
 		"format-time": "{H}h {M}m",
 		"events": {
 			"on-discharging-warning": "notify-send 'Battery Low (20%)' -u critical -i 'battery-020' -h string:x-canonical-private-synchronous:battery",
