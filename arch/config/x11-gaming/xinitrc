@@ -40,6 +40,6 @@ if [ -z "$wp" ] && [ -r "$HOME/.config/hypr/hyprpaper.conf" ]; then
   wp=$(grep -oE '(~|/)[^,"[:space:]]+\.(png|jpe?g|webp|bmp)' "$HOME/.config/hypr/hyprpaper.conf" | head -n1)
   case $wp in "~"*) wp="$HOME${wp#\~}" ;; esac
 fi
-[ -n "$wp" ] && [ -f "$wp" ] && feh --no-fehbg --bg-fill "$wp"
+[ -n "$wp" ] && [ -f "$wp" ] && xwallpaper --zoom "$wp"
 
 exec i3 -c "$CFG/i3.conf"
