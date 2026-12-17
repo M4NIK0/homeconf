@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
-# Mirrors the hl.monitor() blocks of hyprland.lua.
+# Mirrors the hl.monitor() blocks of hyprland.lua (the desktop's fixed layout).
+# Laptops (setup.sh --laptop): an autorandr profile saved for the displays now
+# connected wins over this layout - arrange them with arandr, then
+# `autorandr --save <name>`.
+if command -v autorandr >/dev/null && [ -n "$(autorandr --detected 2>/dev/null)" ]; then
+  autorandr --change && exit 0
+fi
+
 # Connector names differ on X11 (e.g. HDMI-A-1 -> HDMI-1 / HDMI-A-0 / HDMI-0),
 # so each monitor is matched by EDID first, then by name guesses.
 # Format: "<wayland connector>  <mode>  <refresh>  <position>  <primary 0|1>"

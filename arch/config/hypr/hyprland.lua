@@ -44,7 +44,21 @@ hl.monitor({
     scale = 1,
 })
 
+-- Any other output (laptop panel, an external display plugged into a laptop)
+hl.monitor({
+    output = "",
+    mode = "preferred",
+    position = "auto",
+    scale = 1,
+})
+
+-- Laptops (setup.sh --laptop): kanshi applies the profile saved for the
+-- displays now connected, at login and on hotplug. Arrange them with wdisplays,
+-- then save with ~/.config/hypr/save-display-profile.sh <name>.
+-- Does nothing without kanshi or a saved profile.
+
 hl.on("hyprland.start", function()
+    hl.exec_cmd("command -v kanshi >/dev/null && [ -f \"${XDG_CONFIG_HOME:-$HOME/.config}/kanshi/config\" ] && kanshi")
     hl.exec_cmd("hyprctl dispatch focusmonitor DP-1")
     hl.exec_cmd("hyprpaper")
 end)

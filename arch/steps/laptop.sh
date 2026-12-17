@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  steps/laptop.sh - laptop only: optimus-manager (+ Qt tray), watercooler-manager
+#  steps/laptop.sh - laptop only: optimus-manager, watercooler-manager, display profiles
 #
 #  - optimus-manager: GPU switching, for the X11 / i3 session only. Every boot
 #    starts in hybrid mode (both GPUs on), so Hyprland is never affected. Its
 #    Qt tray is started by i3 only.
 #  - watercooler-manager (LCT21001/LCT21002 water cooler, Bluetooth LE): tray
 #    app started by Hyprland and i3 at login.
+#  - External display profiles: steps/laptop-displays.sh (run at the end; can
+#    also be run alone on a system already set up).
 #
 #  Usage: ./steps/laptop.sh [--confirm]
 #  Safe to re-run (updates watercooler-manager).
@@ -67,7 +69,7 @@ watercooler_install() {
   "$WATERCOOLER_DIR/venv/bin/pip" install --quiet --upgrade -r "$WATERCOOLER_DIR/requirements-linux.txt"
 }
 
-c_step "Laptop: optimus-manager, watercooler-manager"
+c_step "Laptop: optimus-manager, watercooler-manager, display profiles"
 pkgs "${PKGS[@]}"
 
 # GPU switching daemon: system service, started at boot (needed by the i3 tray)
@@ -123,3 +125,10 @@ systemctl --user enable watercooler-manager.service
 c_info "GPU switching (optimus-manager-qt tray) is in the i3 / X11 gaming session only;"
 c_info "each boot starts in hybrid mode, which is what Hyprland uses."
 c_info "Reboot so optimus-manager.service starts; the tray apps start at your next login."
+
+# External display profiles: own script, so it can be run alone
+if [ ${#NOCONFIRM[@]} -eq 0 ]; then
+  "$STEPS_DIR/laptop-displays.sh" --confirm
+else
+  "$STEPS_DIR/laptop-displays.sh"
+fi

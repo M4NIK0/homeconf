@@ -16,8 +16,9 @@
 #    dev       dev tools, zsh + oh-my-zsh + powerlevel10k, ~/.zshrc
 #    apps      librewolf, discord, media, OBS, 3D printing
 #    theme     dark theme everywhere (GTK 3/4, Qt5/6, KDE apps, Papirus) + configs
-#    laptop    optimus-manager (X11 only) + watercooler-manager. Asked with a
-#              default of "no", unless --laptop.
+#    laptop    optimus-manager (X11 only) + watercooler-manager + external
+#              display profiles (arandr/autorandr, wdisplays/kanshi). Asked
+#              with a default of "no", unless --laptop.
 #
 #  Usage:
 #    ./setup.sh                          go through every step, asking for each
