@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  steps/core.sh - core system: multilib, yay, linux-zen, NVIDIA, network, ssh, keyring
+#  steps/core.sh - core system: multilib, yay, linux-zen, NVIDIA, Vulkan, network, ssh, keyring
 #
 #  Usage: ./steps/core.sh [--no-nvidia] [--confirm]
 #    --no-nvidia   do not install the NVIDIA driver
@@ -26,10 +26,11 @@ PKGS=(
   networkmanager wpa_supplicant network-manager-applet nm-connection-editor openvpn networkmanager-openvpn
   gnome-keyring libsecret seahorse
   zsh btop bleachbit gparted
+  vulkan-icd-loader lib32-vulkan-icd-loader vulkan-tools   # Vulkan loader (64/32-bit) + vulkaninfo
 )
 PKGS_NVIDIA=(nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
 
-c_step "Core: multilib, yay, kernel, drivers, network, ssh, keyring"
+c_step "Core: multilib, yay, kernel, drivers, Vulkan, network, ssh, keyring"
 
 if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   c_info "Enabling the multilib repository"
@@ -53,6 +54,21 @@ if [ "$DO_NVIDIA" -eq 1 ]; then
   else
     pkgs "${PKGS_NVIDIA[@]}"
   fi
+fi
+
+# Mesa Vulkan drivers for the Intel / AMD GPUs present (the NVIDIA one ships with
+# nvidia-utils). Detected from sysfs: PCI display controllers (class 0x03xxxx).
+PKGS_VULKAN=()
+for dev in /sys/bus/pci/devices/*; do
+  [[ "$(cat "$dev/class" 2>/dev/null)" == 0x03* ]] || continue
+  case "$(cat "$dev/vendor" 2>/dev/null)" in
+    0x8086) PKGS_VULKAN+=(vulkan-intel lib32-vulkan-intel) ;;
+    0x1002) PKGS_VULKAN+=(vulkan-radeon lib32-vulkan-radeon) ;;
+  esac
+done
+if [ ${#PKGS_VULKAN[@]} -gt 0 ]; then
+  mapfile -t PKGS_VULKAN < <(printf '%s\n' "${PKGS_VULKAN[@]}" | sort -u)
+  pac "${PKGS_VULKAN[@]}"
 fi
 
 # Use wpa_supplicant as the Wi-Fi backend: with iwd, NetworkManager cannot set up

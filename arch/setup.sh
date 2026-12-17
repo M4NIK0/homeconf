@@ -8,7 +8,7 @@
 #  setup.sh runs them in order and asks before each one.
 #
 #  Steps (in order):
-#    core      multilib, yay, linux-zen, NVIDIA, network, ssh-agent, keyring
+#    core      multilib, yay, linux-zen, NVIDIA, Vulkan, network, ssh-agent, keyring
 #    audio     PipeWire + WirePlumber (no audio suspension)
 #    hyprland  Hyprland desktop: waybar, swaync, rofi, kitty, dolphin + configs
 #    x11       X11 / i3 gaming session on the login screen + configs
