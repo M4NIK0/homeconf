@@ -16,6 +16,7 @@ PKGS=(
   grim slurp wl-clipboard playerctl brightnessctl
   gwenview kimageformats qt5-imageformats imlib2 dconf-editor
   hyprmod
+  hyprpolkitagent xorg-xhost
 )
 
 c_step "Hyprland: desktop"
