@@ -9,7 +9,7 @@
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 while [ $# -gt 0 ]; do common_opt "$1" || die "Unknown option: $1 (see --help)"; shift; done
 
-PKGS=(zsh dbeaver jetbrains-toolbox platformio github-cli claude-code)
+PKGS=(zsh dbeaver jetbrains-toolbox github-cli claude-code)
 
 c_step "Dev: tools and shell"
 pkgs "${PKGS[@]}"

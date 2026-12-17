@@ -12,7 +12,7 @@ while [ $# -gt 0 ]; do common_opt "$1" || die "Unknown option: $1 (see --help)";
 PKGS=(
   librewolf discord
   vlc vlc-plugin-ffmpeg ffmpeg obs-studio
-  bambu-studio solidcraft-bin
+  solidcraft-bin
 )
 
 c_step "Apps"

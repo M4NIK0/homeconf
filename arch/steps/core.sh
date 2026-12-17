@@ -23,7 +23,7 @@ done
 PKGS=(
   base-devel git openssh xdg-user-dirs   # openssh: ssh client + sshd server
   linux-zen linux-zen-headers
-  networkmanager network-manager-applet nm-connection-editor openvpn networkmanager-openvpn
+  networkmanager wpa_supplicant network-manager-applet nm-connection-editor openvpn networkmanager-openvpn
   gnome-keyring libsecret seahorse
   zsh btop bleachbit gparted
 )
@@ -55,7 +55,25 @@ if [ "$DO_NVIDIA" -eq 1 ]; then
   fi
 fi
 
+# Use wpa_supplicant as the Wi-Fi backend: with iwd, NetworkManager cannot set up
+# 802.1X (WPA-Enterprise) networks such as eduroam from the applet.
+nm_restart=0
+for f in /etc/NetworkManager/conf.d/*.conf; do
+  [ -f "$f" ] || continue
+  if grep -q '^[[:space:]]*wifi\.backend[[:space:]]*=[[:space:]]*iwd' "$f"; then
+    c_info "Switching NetworkManager Wi-Fi backend to wpa_supplicant in $f"
+    sudo sed -i 's/^[[:space:]]*wifi\.backend[[:space:]]*=.*/wifi.backend=wpa_supplicant/' "$f"
+    nm_restart=1
+  fi
+done
+if systemctl is-enabled --quiet iwd.service 2>/dev/null || systemctl is-active --quiet iwd.service; then
+  c_info "Disabling iwd (NetworkManager starts wpa_supplicant itself)"
+  sudo systemctl disable --now iwd.service
+  nm_restart=1
+fi
+
 sudo systemctl enable --now NetworkManager.service
+[ "$nm_restart" -eq 1 ] && sudo systemctl restart NetworkManager.service
 
 # SSH server (sshd ships with openssh)
 sudo systemctl enable --now sshd.service

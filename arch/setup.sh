@@ -110,12 +110,6 @@ for s in "${ALL_STEPS[@]}"; do
 done
 [ ${#RUN[@]} -gt 0 ] || die "Nothing to do."
 
-step_args() { # extra options a step gets from setup.sh
-  case "$1" in
-    core) printf '%s\n' "${CORE_ARGS[@]}" ;;
-    x11)  printf '%s\n' "${X11_ARGS[@]}" ;;
-  esac
-}
 
 # ask <question> <default y|n>  -> 0 = yes, 1 = no, 2 = quit
 ask() {
@@ -145,7 +139,11 @@ for i in "${!RUN[@]}"; do
     if [ "$rc" -eq 2 ]; then c_warn "Stopped before $s."; break; fi
   fi
 
-  mapfile -t args < <(step_args "$s")
+  args=()   # extra options a step gets from setup.sh
+  case "$s" in
+    core) args=("${CORE_ARGS[@]}") ;;
+    x11)  args=("${X11_ARGS[@]}") ;;
+  esac
   if "$STEPS_DIR/$s.sh" "${args[@]}"; then
     DONE+=("$s")
   else
