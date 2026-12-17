@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
 done
 
 PKGS=(
-  base-devel git openssh xdg-user-dirs
+  base-devel git openssh xdg-user-dirs   # openssh: ssh client + sshd server
   linux-zen linux-zen-headers
   networkmanager network-manager-applet nm-connection-editor openvpn networkmanager-openvpn
   gnome-keyring libsecret seahorse
@@ -56,6 +56,9 @@ if [ "$DO_NVIDIA" -eq 1 ]; then
 fi
 
 sudo systemctl enable --now NetworkManager.service
+
+# SSH server (sshd ships with openssh)
+sudo systemctl enable --now sshd.service
 
 mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
 touch "$HOME/.ssh/config" && chmod 600 "$HOME/.ssh/config"
