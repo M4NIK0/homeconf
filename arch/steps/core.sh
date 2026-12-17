@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  steps/core.sh - core system: multilib, yay, linux-zen, NVIDIA, Vulkan, network, ssh, keyring
+#  steps/core.sh - core system: multilib, yay, linux-zen + kernel headers, NVIDIA, Vulkan, network, ssh, keyring
 #
 #  Usage: ./steps/core.sh [--no-nvidia] [--confirm]
 #    --no-nvidia   do not install the NVIDIA driver
@@ -38,6 +38,12 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
 fi
 sudo pacman -Syu "${NOCONFIRM[@]}"
 pac "${PKGS[@]}"
+
+# Headers for every installed kernel, so DKMS (nvidia-open-dkms) builds the
+# module for each one, not only linux-zen: without them the booted kernel has
+# no NVIDIA driver.
+mapfile -t KERNELS < <(pacman -Qq linux linux-lts linux-zen linux-hardened 2>/dev/null)
+pac "${KERNELS[@]/%/-headers}"
 
 if ! command -v yay >/dev/null; then
   c_info "Bootstrapping yay"
