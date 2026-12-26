@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = monado-git
+
+[Action]
+Description = Removing realtime capability from monado-service (NVIDIA lockup workaround)...
+When = PostTransaction
+Exec = /usr/bin/sh -c 'if [ -n "$(getcap /usr/bin/monado-service)" ]; then setcap -r /usr/bin/monado-service; fi'

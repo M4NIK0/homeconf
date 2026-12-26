@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VR power off
+Comment=Set the balanced power profile (after VR stop)
+Exec=powerprofilesctl set balanced
+NoDisplay=true
+X-XR-Plugin=true
+X-XR-Plugin-Exec=powerprofilesctl set balanced
+X-XR-Plugin-Execution-Time=after-stop

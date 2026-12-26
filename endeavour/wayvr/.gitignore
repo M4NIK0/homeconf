@@ -1,0 +1,6 @@
+# Specific to one machine: screen-share permissions, window layout (monitor names), playspace, SteamVR paths
+conf.d/zzz-this-machine.yaml
+conf.d/pw_tokens.yaml
+conf.d/zz-saved-state.json5
+playspace.json5
+wayvr.vrmanifest

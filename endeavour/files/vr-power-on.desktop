@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VR power on
+Comment=Set the performance power profile (after VR start)
+Exec=powerprofilesctl set performance
+NoDisplay=true
+X-XR-Plugin=true
+X-XR-Plugin-Exec=powerprofilesctl set performance
+X-XR-Plugin-Execution-Time=after-start

@@ -1,0 +1,11 @@
+# Must sort before 70-dkms-install.hook
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/src/nvidia-*/dkms.conf
+
+[Action]
+Description = Patching NVIDIA source for Bigscreen Beyond (DSC fix)...
+When = PostTransaction
+Exec = /usr/local/bin/nvidia-bsb-patch
