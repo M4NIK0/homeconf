@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  steps/core.sh - core system: multilib, yay, linux-zen + kernel headers, NVIDIA, Vulkan, network, ssh, keyring
+#  steps/core.sh - core system: multilib, yay, linux-zen + kernel headers, NVIDIA, Vulkan, network, hosts, ssh, keyring
 #
 #  Usage: ./steps/core.sh [--no-nvidia] [--confirm]
 #    --no-nvidia   do not install the NVIDIA driver
@@ -30,7 +30,7 @@ PKGS=(
 )
 PKGS_NVIDIA=(nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings)
 
-c_step "Core: multilib, yay, kernel, drivers, Vulkan, network, ssh, keyring"
+c_step "Core: multilib, yay, kernel, drivers, Vulkan, network, hosts, ssh, keyring"
 
 if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   c_info "Enabling the multilib repository"
@@ -96,6 +96,24 @@ fi
 
 sudo systemctl enable --now NetworkManager.service
 [ "$nm_restart" -eq 1 ] && sudo systemctl restart NetworkManager.service
+
+# Static hosts: the whole file is rewritten, add new entries here
+c_info "Writing /etc/hosts"
+sudo_write /etc/hosts 644 <<'EOF'
+# Static table lookup for hostnames.
+# See hosts(5) for details.
+127.0.0.1        localhost
+::1              localhost
+
+# GTAV
+0.0.0.0 paradise-s1.battleye.com
+0.0.0.0 test-s1.battleye.com
+0.0.0.0 paradiseenhanced-s1.battleye.com
+
+# materials
+172.17.0.1 mat.internal
+172.17.0.1 mats.maniko-dev.fr
+EOF
 
 # SSH server (sshd ships with openssh)
 sudo systemctl enable --now sshd.service
