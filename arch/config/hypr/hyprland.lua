@@ -318,6 +318,7 @@ hl.bind("Print", hl.dsp.exec_cmd('grim - | tee ~/Pictures/Screenshots/$(date +%Y
 hl.bind(mainMod .. " + Shift + E", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + Shift  + Space", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 -- Choose how new windows split; kept on every workspace until changed (dwindle only)
 local splitDirection = nil -- nil = automatic, until SUPER + H / V is pressed
