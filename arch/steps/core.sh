@@ -36,7 +36,7 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   c_info "Enabling the multilib repository"
   sudo sed -i '/^#\[multilib\]$/,/^#Include/ s/^#//' /etc/pacman.conf
 fi
-sudo pacman -Syu "${NOCONFIRM[@]}"
+sync_system
 pac "${PKGS[@]}"
 
 # Headers for every installed kernel, so DKMS (nvidia-open-dkms) builds the

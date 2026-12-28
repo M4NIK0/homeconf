@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  steps/dev.sh - dev tools, virt-manager (QEMU/KVM), zsh + oh-my-zsh + powerlevel10k, ~/.zshrc
+#  steps/dev.sh - dev tools, docker, virt-manager (QEMU/KVM), zsh + oh-my-zsh + powerlevel10k, ~/.zshrc
 #
 #  Usage: ./steps/dev.sh [--confirm]
 #  Links ~/.zshrc to homeconf/zsh/zshrc. Safe to re-run.
@@ -8,12 +8,16 @@
 #  Virtual machines: libvirtd at boot, the "default" NAT network (virbr0)
 #  autostarted, ufw opened for it if ufw is installed, and your user in the
 #  libvirt group (no password in virt-manager).
+#
+#  Docker: dockerd at boot, compose and buildx plugins, and your user in the
+#  docker group (no sudo; note that this group is equivalent to root).
 # =============================================================================
 # shellcheck source=../lib/common.sh
 source "$(dirname "$(readlink -f "$0")")/../lib/common.sh"
 while [ $# -gt 0 ]; do common_opt "$1" || die "Unknown option: $1 (see --help)"; shift; done
 
 PKGS=(zsh dbeaver jetbrains-toolbox github-cli claude-code)
+PKGS_DOCKER=(docker docker-compose docker-buildx)
 PKGS_VIRT=(
   virt-manager libvirt qemu-desktop
   dnsmasq                      # DHCP/DNS of the NAT network
@@ -57,11 +61,20 @@ XML
   fi
 }
 
+docker_setup() {
+  # The service, not only its socket: containers with a restart policy start at boot
+  sudo systemctl enable --now docker.service
+  sudo usermod -aG docker "$USER_NAME"
+}
+
 c_step "Dev: tools and shell"
-pkgs "${PKGS[@]}" "${PKGS_VIRT[@]}"
+pkgs "${PKGS[@]}" "${PKGS_DOCKER[@]}" "${PKGS_VIRT[@]}"
 
 c_info "Virtual machines: libvirt, NAT network"
 virt_setup
+
+c_info "Docker: service, docker group"
+docker_setup
 
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
   c_info "Installing oh-my-zsh"
@@ -79,4 +92,4 @@ fi
 c_info "Configs"
 link "$HOMECONF_DIR/zsh/zshrc" "$HOME/.zshrc"
 link libvirt/libvirt.conf "$CONFIG/libvirt/libvirt.conf"
-c_info "Log out and back in so the libvirt group applies (virt-manager without password)."
+c_info "Log out and back in so the libvirt and docker groups apply (virt-manager without password, docker without sudo)."

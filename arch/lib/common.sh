@@ -37,10 +37,25 @@ USER_NAME="$(id -un)"
 # ----------------------------------------------------------------------------
 # Packages
 # ----------------------------------------------------------------------------
-pac() { sudo pacman -S --needed "${NOCONFIRM[@]}" "$@"; }
+# Refresh the package databases and upgrade, once per step. Mirrors delete old
+# package files: installing from a stale database ends in 404 errors. Always a
+# full -Syu, never -Sy alone (partial upgrades are unsupported on Arch).
+SYNCED=0
+sync_system() {
+  [ "$SYNCED" -eq 0 ] || return 0
+  c_info "Refreshing the package databases, upgrading the system"
+  sudo pacman -Syu "${NOCONFIRM[@]}"
+  SYNCED=1
+}
+
+pac() {
+  sync_system
+  sudo pacman -S --needed "${NOCONFIRM[@]}" "$@"
+}
 
 pkgs() { # pkgs <name>...   repo or AUR, through yay (installed by the core step)
   [ $# -gt 0 ] || return 0
+  sync_system
   c_info "Installing: $*"
   if command -v yay >/dev/null; then
     yay -S --needed "${NOCONFIRM[@]}" "$@"

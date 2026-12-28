@@ -13,7 +13,7 @@
 #    hyprland  Hyprland desktop: waybar, swaync, rofi, kitty, dolphin + configs
 #    x11       X11 / i3 gaming session on the login screen + configs
 #    gaming    steam, proton, prism, gamemode, mangohud, controllers
-#    dev       dev tools, virt-manager, zsh + oh-my-zsh + p10k, ~/.zshrc
+#    dev       dev tools, docker, virt-manager, zsh + oh-my-zsh + p10k, ~/.zshrc
 #    apps      librewolf, discord, media, OBS, 3D printing
 #    theme     dark theme everywhere (GTK 3/4, Qt5/6, KDE apps, Papirus) + configs
 #    laptop    optimus-manager (X11 only) + watercooler-manager + external
