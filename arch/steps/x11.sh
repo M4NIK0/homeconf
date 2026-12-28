@@ -42,7 +42,7 @@ PKGS=(
   # i3 session (picom = decoration/animations, polybar = waybar, dunst = swaync)
   i3-wm autotiling picom polybar dunst xwallpaper numlockx
   # helpers used by the keybinds and the bar (waybar scripts need fzf, pactl, ...)
-  maim xclip xdotool rofi network-manager-applet playerctl brightnessctl kitty
+  maim xclip xdotool jq rofi network-manager-applet playerctl brightnessctl kitty
   libnotify libpulse fzf pacman-contrib bluez-utils ttf-googlesanscode-nerd
   # Steam Input: udev rules for Valve controllers + /dev/uinput
   steam-devices

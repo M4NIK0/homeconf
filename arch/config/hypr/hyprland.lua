@@ -319,6 +319,25 @@ hl.bind(mainMod .. " + Shift + E", hl.dsp.exec_cmd("command -v hyprshutdown >/de
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + Shift  + Space", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+-- Choose how new windows split; kept on every workspace until changed (dwindle only)
+local splitDirection = nil -- nil = automatic, until SUPER + H / V is pressed
+
+local function setSplit(direction, label)
+    return function()
+        splitDirection = direction
+        hl.exec_cmd("notify-send -e -t 1500 -h string:x-canonical-private-synchronous:split 'Split: " .. label .. "'")
+    end
+end
+
+hl.bind(mainMod .. " + H", setSplit("r", "horizontal")) -- side by side
+hl.bind(mainMod .. " + V", setSplit("d", "vertical"))   -- stacked, below
+
+-- preselect only lasts for one window, so set it again before each one is placed
+hl.on("window.open_early", function()
+    if splitDirection then
+        hl.dispatch(hl.dsp.layout("preselect " .. splitDirection))
+    end
+end)
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
@@ -368,6 +387,12 @@ hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }
 hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
 hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
 hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+
+-- Move current workspace to the monitor in that direction with SUPER + CTRL + arrow keys
+hl.bind(mainMod .. " + CTRL + left",  hl.dsp.workspace.move({ monitor = "l" }))
+hl.bind(mainMod .. " + CTRL + right", hl.dsp.workspace.move({ monitor = "r" }))
+hl.bind(mainMod .. " + CTRL + up",    hl.dsp.workspace.move({ monitor = "u" }))
+hl.bind(mainMod .. " + CTRL + down",  hl.dsp.workspace.move({ monitor = "d" }))
 
 -------------------------
 ---- RESIZE MODE (i3) ----
